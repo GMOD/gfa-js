@@ -202,6 +202,16 @@ describe('parseGfa', () => {
     expect(linkView(gfa)).toEqual(['nœud+ 節-'])
   })
 
+  it('lists segments in the order their S lines come', () => {
+    const gfa = parseGfa(
+      lines('S\ta\tA', 'L\ta\t+\tc\t+\t*', 'S\tb\tA', 'S\tc\tA'),
+    )
+    expect(names(gfa)).toEqual(['a', 'c', 'b'])
+    expect(
+      Array.from(gfa.segments.declarations, i => segmentName(gfa, i)),
+    ).toEqual(['a', 'b', 'c'])
+  })
+
   it('marks segments that links and walks name but no S line declares', () => {
     const gfa = parseGfa(
       lines('S\ta\tA', 'L\ta\t+\tb\t+\t*', 'W\ts\t0\tc\t0\t1\t>a>c'),

@@ -47,6 +47,7 @@ export interface Gfa {
     count: number
     names: { bytes: Uint8Array; offsets: Float64Array }
     declared: Uint8Array
+    declarations: Int32Array
     lengths: Float64Array
     sequences?: { bytes: Uint8Array; starts: Float64Array; ends: Float64Array }
     tags: Record<string, TagColumn>
@@ -147,6 +148,7 @@ export class GfaParser {
   private names = new NameTable()
   private capacity = 0
   private declared = new Uint8Array(0)
+  private declarations = new Column(Int32Array)
   private lengths = new Float64Array(0)
   private sequenceStarts = new Float64Array(0)
   private sequenceEnds = new Float64Array(0)
@@ -232,6 +234,7 @@ export class GfaParser {
         count,
         names: this.names.done(),
         declared: padded(Uint8Array, this.declared, count, 0),
+        declarations: this.declarations.done(),
         lengths: padded(Float64Array, this.lengths, count, 0),
         ...(sequences ? { sequences } : {}),
         tags,
@@ -345,6 +348,7 @@ export class GfaParser {
         this.problem('duplicate segment', 'S')
       } else {
         this.declared[index] = 1
+        this.declarations.push(index)
         this.segmentFields(bytes, index, nameEnd + 1, end)
       }
     }

@@ -35,8 +35,9 @@ for (let i = 0; i < gfa.paths.count; i++) {
 ```
 
 - `segments`: `lengths`, `declared` and the asked-for tag columns, indexed by
-  segment; names through `segmentName` and `segmentIndex`, sequences (with
-  `sequences: true`) through `sequenceOf`
+  segment, which is the order the file first names them; `declarations` lists
+  them in the order their S lines come; names through `segmentName` and
+  `segmentIndex`, sequences (with `sequences: true`) through `sequenceOf`
 - `links`: `from`, `to` and `strands` (bit 1: from reversed, bit 2: to reversed)
 - `paths`: P and W lines, each as `steps` (segment indexes) and `reversed`;
   `onPath` sees each as it is read, in arrays reused for the next one
