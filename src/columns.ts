@@ -97,7 +97,7 @@ export class StepBlocks {
       if (!own) {
         this.steps = nextSteps
         this.reversed = nextReversed
-        this.used = 0
+        this.used = count
       }
       return this.fill(nextSteps, nextReversed, 0, steps, reversed, count)
     } else {

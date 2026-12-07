@@ -38,7 +38,8 @@ for (let i = 0; i < gfa.paths.count; i++) {
   segment; names through `segmentName` and `segmentIndex`, sequences (with
   `sequences: true`) through `sequenceOf`
 - `links`: `from`, `to` and `strands` (bit 1: from reversed, bit 2: to reversed)
-- `paths`: P and W lines, each as `steps` (segment indexes) and `reversed`
+- `paths`: P and W lines, each as `steps` (segment indexes) and `reversed`;
+  `onPath` sees each as it is read, in arrays reused for the next one
 - `problems`: records that could not be read, with line numbers; `strict: true`
   throws instead
 

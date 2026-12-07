@@ -30,13 +30,17 @@ function digitsValue(bytes: Uint8Array, start: number, end: number) {
   return value
 }
 
+export const nameTables = new WeakMap<object, NameTable>()
+
 export class NameTable {
   count = 0
   private pool = new BytePool()
   private offsets = new Column(Float64Array)
   private hashes = new Column(Int32Array)
   private table = new Int32Array(1 << 16).fill(-1)
-  private pages: (Int32Array | undefined)[] = []
+  private pages = Array.from<Int32Array | undefined>({
+    length: PAGED_LIMIT / PAGE_SIZE,
+  })
   private pagedSlots = 0
   private numbersHashed = false
 

@@ -9,6 +9,8 @@ export type TagValue = string | number
 const COLON = 58
 const LOWER_I = 105
 const LOWER_F = 102
+const MINUS = 45
+const ZERO = 48
 
 const latin1 = new TextDecoder('latin1')
 const utf8 = new TextDecoder()
@@ -54,6 +56,22 @@ export function isNumberType(byte: number) {
   return byte === LOWER_I || byte === LOWER_F
 }
 
+function numberAt(bytes: Uint8Array, start: number, end: number, type: number) {
+  const negative = bytes[start] === MINUS
+  let value = 0
+  let digits = end > start + (negative ? 1 : 0) && type === LOWER_I
+  for (let i = negative ? start + 1 : start; i < end && digits; i++) {
+    const digit = bytes[i]! - ZERO
+    digits = digit >= 0 && digit <= 9
+    value = value * 10 + digit
+  }
+  return digits
+    ? negative
+      ? -value
+      : value
+    : Number(decode(bytes, start, end))
+}
+
 export class TagColumnBuilder {
   name: string
   private numbers: Float64Array | undefined
@@ -67,11 +85,10 @@ export class TagColumnBuilder {
 
   set(row: number, bytes: Uint8Array, start: number, end: number) {
     const type = bytes[start + 3]!
-    const text = decode(bytes, start + 5, end)
     if (isNumberType(type) && !this.codes) {
-      this.setNumber(row, Number(text))
+      this.setNumber(row, numberAt(bytes, start + 5, end, type))
     } else if (!this.numbers) {
-      this.setString(row, text)
+      this.setString(row, decode(bytes, start + 5, end))
     }
     return isNumberType(type) ? !this.codes : !this.numbers
   }

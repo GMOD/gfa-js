@@ -1,5 +1,5 @@
 import { BytePool, Column, StepBlocks, grown, padded } from './columns.ts'
-import { NameTable } from './names.ts'
+import { NameTable, nameTables } from './names.ts'
 import { TagColumnBuilder, decode, isTagAt, parseTags, tagKey } from './tags.ts'
 
 import type { TagColumn, TagValue } from './tags.ts'
@@ -47,7 +47,7 @@ export interface Gfa {
     count: number
     names: { bytes: Uint8Array; offsets: Float64Array }
     declared: Uint8Array
-    lengths: Int32Array
+    lengths: Float64Array
     sequences?: { bytes: Uint8Array; starts: Float64Array; ends: Float64Array }
     tags: Record<string, TagColumn>
   }
@@ -116,6 +116,10 @@ function fieldEnd(bytes: Uint8Array, start: number, end: number) {
   return tab < 0 || tab > end ? end : tab
 }
 
+function isSign(byte: number | undefined) {
+  return byte === PLUS || byte === MINUS
+}
+
 function isDigits(bytes: Uint8Array, start: number, end: number) {
   let digits = end > start
   for (let i = start; i < end && digits; i++) {
@@ -143,7 +147,7 @@ export class GfaParser {
   private names = new NameTable()
   private capacity = 0
   private declared = new Uint8Array(0)
-  private lengths = new Int32Array(0)
+  private lengths = new Float64Array(0)
   private sequenceStarts = new Float64Array(0)
   private sequenceEnds = new Float64Array(0)
   private sequencePool = new BytePool()
@@ -222,13 +226,13 @@ export class GfaParser {
           ends: padded(Float64Array, this.sequenceEnds, count, -1),
         }
       : undefined
-    return {
+    const gfa: Gfa = {
       header: this.header,
       segments: {
         count,
         names: this.names.done(),
         declared: padded(Uint8Array, this.declared, count, 0),
-        lengths: padded(Int32Array, this.lengths, count, 0),
+        lengths: padded(Float64Array, this.lengths, count, 0),
         ...(sequences ? { sequences } : {}),
         tags,
       },
@@ -253,6 +257,8 @@ export class GfaParser {
       problems: this.problems,
       problemCounts: this.problemCounts,
     }
+    nameTables.set(gfa, this.names)
+    return gfa
   }
 
   private appendCarry(chunk: Uint8Array, start: number, end: number) {
@@ -310,7 +316,7 @@ export class GfaParser {
     if (index >= this.capacity) {
       this.capacity = Math.max(index + 1, Math.ceil(this.capacity * 1.5) + 1024)
       this.declared = grown(Uint8Array, this.declared, this.capacity)
-      this.lengths = grown(Int32Array, this.lengths, this.capacity)
+      this.lengths = grown(Float64Array, this.lengths, this.capacity)
       if (this.options.sequences) {
         this.sequenceStarts = grown(
           Float64Array,
@@ -416,8 +422,17 @@ export class GfaParser {
       const toEnd = toStart > end ? end : fieldEnd(bytes, toStart, end)
       const toNameEnd = gfa2 ? toEnd - 1 : toEnd
       const toSign = gfa2 ? toNameEnd : toEnd + 1
+      const signsAlone =
+        gfa2 ||
+        (fieldEnd(bytes, fromSign, end) === fromSign + 1 &&
+          fieldEnd(bytes, toSign, end) === toSign + 1)
       const complete =
-        fromNameEnd > fromStart && toNameEnd > toStart && toSign < end
+        fromNameEnd > fromStart &&
+        toNameEnd > toStart &&
+        toSign < end &&
+        isSign(bytes[fromSign]) &&
+        isSign(bytes[toSign]) &&
+        signsAlone
       if (complete) {
         this.linkFrom.push(this.intern(bytes, fromStart, fromNameEnd))
         this.linkTo.push(this.intern(bytes, toStart, toNameEnd))

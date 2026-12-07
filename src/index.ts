@@ -1,3 +1,4 @@
+import { nameTables } from './names.ts'
 import { GfaParser } from './parser.ts'
 import { decode } from './tags.ts'
 
@@ -50,6 +51,11 @@ export function segmentName(gfa: Gfa, index: number) {
 const indexes = new WeakMap<Gfa, Map<string, number>>()
 
 export function segmentIndex(gfa: Gfa, name: string) {
+  const table = nameTables.get(gfa)
+  return table ? table.find(name) : segmentIndexFromNames(gfa, name)
+}
+
+function segmentIndexFromNames(gfa: Gfa, name: string) {
   let index = indexes.get(gfa)
   if (!index) {
     index = new Map()

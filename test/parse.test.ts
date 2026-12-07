@@ -156,6 +156,31 @@ describe('parseGfa', () => {
     expect(segmentIndex(gfa, String(ids[299]))).toBe(299)
   })
 
+  it('keeps every path intact across step blocks', () => {
+    let seed = 7
+    const random = (n: number) => {
+      seed = (seed * 1103515245 + 12345) % 2 ** 31
+      return seed % n
+    }
+    const sizes = [20_000, 20_000, 20_000, 20_000, 20_000, 20_000, 3, 200_000]
+    for (let i = 0; i < 40; i++) {
+      sizes.push(1 + random(30_000))
+    }
+    const walks = sizes.map(size =>
+      Array.from(
+        { length: size },
+        () => `${random(2) ? '<' : '>'}${1 + random(500)}`,
+      ).join(''),
+    )
+    const gfa = parseGfa(
+      lines(...walks.map((walk, i) => `W\ts${i}\t0\tc\t0\t1\t${walk}`)),
+    )
+    expect(gfa.paths.count).toBe(walks.length)
+    walks.forEach((walk, i) => {
+      expect(pathView(gfa, i)).toBe(walk)
+    })
+  })
+
   it('interns many string names through rehashing', () => {
     const count = 100_000
     const segments = Array.from({ length: count }, (_, i) => `S\tseg${i}\tA`)
@@ -234,6 +259,27 @@ describe('options', () => {
     })
   })
 
+  it('keeps lengths and integer tags past 32 bits, and negative ones', () => {
+    const gfa = parseGfa(
+      lines('S\ta\t*\tLN:i:3000000000\tdv:i:-12', 'S\tb\t5000000000\t*'),
+      { segmentTags: ['dv'] },
+    )
+    expect(Array.from(gfa.segments.lengths)).toEqual([3e9, 5e9])
+    expect(gfa.segments.tags.dv).toEqual({
+      type: 'number',
+      values: Float64Array.from([-12, Number.NaN]),
+    })
+  })
+
+  it('finds segments by name, numeric or not, and misses unknown ones', () => {
+    const gfa = parseGfa(lines('S\t7\tA', 'S\tx7\tC', 'S\t9000000000\tG'))
+    expect(segmentIndex(gfa, '7')).toBe(0)
+    expect(segmentIndex(gfa, 'x7')).toBe(1)
+    expect(segmentIndex(gfa, '9000000000')).toBe(2)
+    expect(segmentIndex(gfa, '8')).toBeUndefined()
+    expect(segmentIndex(gfa, '07')).toBeUndefined()
+  })
+
   it('reports a tag whose type changes between segments', () => {
     const gfa = parseGfa(lines('S\ta\tA\tdp:i:3', 'S\tb\tA\tdp:Z:many'), {
       segmentTags: ['dp'],
@@ -307,6 +353,20 @@ describe('problems', () => {
       { line: 7, kind: 'bad step', record: 'P' },
       { line: 8, kind: 'unsupported record', record: 'C' },
     ])
+  })
+
+  it('refuses links whose orientations are missing or not + or -', () => {
+    const gfa = parseGfa(
+      lines(
+        'L\ta\tb\t+\t*',
+        'L\ta\t+\tb\tx\t*',
+        'L\ta\t+-\tb\t+\t*',
+        'E\te\tab\tcd\t0\t1\t0\t1\t*',
+        'L\ta\t+\tb\t-\t*',
+      ),
+    )
+    expect(linkView(gfa)).toEqual(['a+ b-'])
+    expect(gfa.problemCounts).toEqual({ 'truncated record': 4 })
   })
 
   it('counts every problem but keeps the first hundred of a kind', () => {
