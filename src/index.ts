@@ -1,0 +1,70 @@
+import { GfaParser } from './parser.ts'
+import { decode } from './tags.ts'
+
+import type { Gfa, GfaOptions } from './parser.ts'
+
+export { GfaParseError, GfaParser, PATH_KIND } from './parser.ts'
+export { parseTags } from './tags.ts'
+export type {
+  Gfa,
+  GfaOptions,
+  PathInfo,
+  Problem,
+  ProblemKind,
+} from './parser.ts'
+export type { TagColumn, TagValue } from './tags.ts'
+
+export type GfaSource =
+  ReadableStream<Uint8Array> | AsyncIterable<Uint8Array> | Iterable<Uint8Array>
+
+export function parseGfa(input: Uint8Array | string, options?: GfaOptions) {
+  const parser = new GfaParser(options)
+  parser.push(
+    typeof input === 'string' ? new TextEncoder().encode(input) : input,
+  )
+  return parser.finish()
+}
+
+export async function readGfa(source: GfaSource, options?: GfaOptions) {
+  const parser = new GfaParser(options)
+  if ('getReader' in source) {
+    const reader = source.getReader()
+    let result = await reader.read()
+    while (!result.done) {
+      parser.push(result.value)
+      result = await reader.read()
+    }
+  } else {
+    for await (const chunk of source) {
+      parser.push(chunk)
+    }
+  }
+  return parser.finish()
+}
+
+export function segmentName(gfa: Gfa, index: number) {
+  const { bytes, offsets } = gfa.segments.names
+  return decode(bytes, offsets[index]!, offsets[index + 1]!)
+}
+
+const indexes = new WeakMap<Gfa, Map<string, number>>()
+
+export function segmentIndex(gfa: Gfa, name: string) {
+  let index = indexes.get(gfa)
+  if (!index) {
+    index = new Map()
+    for (let i = 0; i < gfa.segments.count; i++) {
+      index.set(segmentName(gfa, i), i)
+    }
+    indexes.set(gfa, index)
+  }
+  return index.get(name)
+}
+
+export function sequenceOf(gfa: Gfa, index: number) {
+  const sequences = gfa.segments.sequences
+  const start = sequences?.starts[index] ?? -1
+  return sequences && start >= 0
+    ? decode(sequences.bytes, start, sequences.ends[index]!)
+    : undefined
+}
