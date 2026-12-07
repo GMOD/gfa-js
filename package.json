@@ -1,6 +1,6 @@
 {
   "name": "@gmod/gfa",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "packageManager": "pnpm@11.15.1",
   "description": "Fast streaming GFA (Graphical Fragment Assembly) parser into typed-array columns",
   "type": "module",

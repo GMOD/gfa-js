@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/GMOD/gfa-js/compare/v1.0.0...v1.1.0) (2026-12-07)
+
+### Other Changes
+
+- Segments.declarations lists segment indexes in the order their S lines come, so a reader that numbers declared segments by their S lines, as bandage-core does, can, where segment indexes follow the order the file first names each segment ([765011e](https://github.com/GMOD/gfa-js/commit/765011eb5b2a30472f3f4b6ef2937887d3241cbd))
+
 ## [1.0.0](https://github.com/GMOD/gfa-js/tree/v1.0.0) (2026-12-07)
 
 ### Other Changes
