@@ -6,6 +6,8 @@ import type { Gfa, GfaOptions } from './parser.ts'
 
 export { GfaParseError, GfaParser, PATH_KIND } from './parser.ts'
 export { parseTags } from './tags.ts'
+export { pathHaplotype, pathRange, pathSample } from './pathNames.ts'
+export type { PathRange, PathRefusal } from './pathNames.ts'
 export type {
   Gfa,
   GfaOptions,
@@ -73,4 +75,13 @@ export function sequenceOf(gfa: Gfa, index: number) {
   return sequences && start >= 0
     ? decode(sequences.bytes, start, sequences.ends[index]!)
     : undefined
+}
+
+export function pathLength(gfa: Gfa, index: number) {
+  const lengths = gfa.segments.lengths
+  let bp = 0
+  for (const step of gfa.paths.steps[index] ?? []) {
+    bp += lengths[step]!
+  }
+  return bp
 }

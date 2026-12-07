@@ -40,6 +40,9 @@ for (let i = 0; i < gfa.paths.count; i++) {
 - `links`: `from`, `to` and `strands` (bit 1: from reversed, bit 2: to reversed)
 - `paths`: P and W lines, each as `steps` (segment indexes) and `reversed`;
   `onPath` sees each as it is read, in arrays reused for the next one
+- `pathRange(name, pathLength(gfa, i))`: where a P line sits on its path, from
+  odgi's `:start-end`, vg's `[start-end]` or a fourth `#` field, read as
+  gfa-to-tabix reads them
 - `problems`: records that could not be read, with line numbers; `strict: true`
   throws instead
 

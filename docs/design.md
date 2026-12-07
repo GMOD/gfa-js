@@ -74,6 +74,13 @@ graph: it is past V8's longest string.
   (`DecompressionStream` stops after the first bgzip block in Node 24).
   Streaming inflate would only help multi-GB gzipped files, which belong in
   gfa-to-tabix; in Node, `zlib.createGunzip()` chunks can go to `readGfa`.
+- **P line names follow gfa-to-tabix.** `pathRange(name, bp)` reads odgi's
+  `:start-end` where the steps span it, vg's `[start]` or `[start-end]` beneath
+  it, and a fourth `#` field beneath that, the starts adding up; it refuses what
+  gfa-to-tabix refuses. Its test reads every row of gfa-to-tabix's
+  `docs/walks-container/dialect/p-names.tsv`, copied to `test/p-names.tsv` from
+  gfa-to-tabix 2672d9d; copy it again when that table changes. `pathHaplotype`
+  and `pathSample` list a path as that table does.
 - **No one-line record parser.** gfa-tabix's rows are BED and its walk files
   binary, so nothing needed one; `parseTags` covers the tag grammar.
 - **No wasm.** The same algorithm compiled from C ran no faster than this in V8;
@@ -81,9 +88,6 @@ graph: it is past V8's longest string.
 
 ## Not yet
 
-- PanSN and path-name ranges (`sample#hap#contig`, `:a-b`, `[a-b]`). Four copies
-  disagree (bandage-core, gfa-tabix, gbz-base, pantubemap) on `#` inside contigs
-  and on numeric haplotypes; they need one table of cases agreed first.
 - A builder and writer, so gfa-tabix and gbz-base can hand tables over instead
   of writing GFA text for bandage-core to parse again.
 - A range reader over a whole GFA belongs in `@gmod/gfa-tabix`, beside
