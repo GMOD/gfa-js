@@ -393,6 +393,23 @@ describe('problems', () => {
       'line 1: length differs from LN (S record)',
     )
   })
+
+  it.each([',', ';'])('rejects a path ending with %s', separator => {
+    const input = lines(
+      'S\t1\t*',
+      'S\t2\t*',
+      `P\tbad\t1+${separator}\t*`,
+      `P\tok\t1+${separator}2-\t*`,
+    )
+    const parsed = parseGfa(input)
+    expect(parsed.paths.names).toEqual(['ok'])
+    expect(parsed.problems).toEqual([
+      { line: 3, kind: 'bad step', record: 'P' },
+    ])
+    expect(() => parseGfa(input, { strict: true })).toThrow(
+      'line 3: bad step (P record)',
+    )
+  })
 })
 
 describe('readGfa', () => {
