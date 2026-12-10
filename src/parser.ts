@@ -589,6 +589,6 @@ export class GfaParser {
       }
       at = stepEnd + 1
     }
-    return good ? step : -1
+    return good && step === count ? step : -1
   }
 }
