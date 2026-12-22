@@ -232,10 +232,20 @@ describe('parseGfa', () => {
         'S\ts2\t9\t*',
         'E\te1\ts1+\ts2-\t3\t4$\t0\t1\t1M',
         'E\t*\ts2-\ts1+\t0\t1\t3\t4$\t*',
+        'E\t*\ts2-\ts1+\t2\t9$\t0\t4$\t*',
+        'E\t*\ts2+\ts1+\t9$\t9$\t0\t0\t*',
+        'E\t*\ts1+\ts2+',
       ),
     )
+    expect(Array.from(gfa.links.overlaps)).toEqual([1, 1, 7, 0, 0])
     expect(Array.from(gfa.segments.lengths)).toEqual([4, 9])
-    expect(linkView(gfa)).toEqual(['s1+ s2-', 's2- s1+'])
+    expect(linkView(gfa)).toEqual([
+      's1+ s2-',
+      's2- s1+',
+      's2- s1+',
+      's2+ s1+',
+      's1+ s2+',
+    ])
   })
 })
 
@@ -377,6 +387,27 @@ describe('problems', () => {
     )
     expect(linkView(gfa)).toEqual(['a+ b-'])
     expect(gfa.problemCounts).toEqual({ 'truncated record': 4 })
+  })
+
+  it('reads the bp of the from segment each L line overlap covers', () => {
+    const overlaps = [
+      '500M',
+      '0M',
+      '*',
+      '10M2I3D5M',
+      '4=1X2N9S',
+      '12',
+      'M',
+      '7M3',
+      '5Q',
+      '47M\tRC:i:4',
+    ]
+    const gfa = parseGfa(
+      lines(...overlaps.map(o => `L\ta\t+\tb\t-\t${o}`), 'L\ta\t+\tb\t-'),
+    )
+    expect(Array.from(gfa.links.overlaps)).toEqual([
+      500, 0, 0, 18, 7, 0, 0, 0, 0, 47, 0,
+    ])
   })
 
   it('counts every problem but keeps the first hundred of a kind', () => {

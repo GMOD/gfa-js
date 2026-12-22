@@ -38,7 +38,10 @@ for (let i = 0; i < gfa.paths.count; i++) {
   segment, which is the order the file first names them; `declarations` lists
   them in the order their S lines come; names through `segmentName` and
   `segmentIndex`, sequences (with `sequences: true`) through `sequenceOf`
-- `links`: `from`, `to` and `strands` (bit 1: from reversed, bit 2: to reversed)
+- `links`: `from`, `to`, `strands` (bit 1: from reversed, bit 2: to reversed)
+  and `overlaps`, the bp at the end of `from` that the start of `to` repeats, 0
+  for `*`; where the CIGAR has insertions or deletions, `to` repeats a different
+  number
 - `paths`: P and W lines, each as `steps` (segment indexes) and `reversed`;
   `onPath` sees each as it is read, in arrays reused for the next one
 - `pathRange(name, pathLength(gfa, i))`: where a P line sits on its path, from

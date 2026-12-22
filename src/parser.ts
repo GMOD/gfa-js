@@ -57,6 +57,8 @@ export interface Gfa {
     from: Int32Array
     to: Int32Array
     strands: Uint8Array
+    // bp of `from` the link's two segments share, 0 where none are stated
+    overlaps: Int32Array
   }
   paths: {
     count: number
@@ -91,6 +93,7 @@ const TAB = 9
 const NEWLINE = 10
 const CARRIAGE_RETURN = 13
 const HASH = 35
+const DOLLAR = 36
 const STAR = 42
 const PLUS = 43
 const COMMA = 44
@@ -102,6 +105,9 @@ const ZERO = 48
 const NINE = 57
 const LN = tagKey('LN')
 const KEPT_PROBLEMS = 100
+const codes = (text: string) => new Set(Array.from(text, c => c.charCodeAt(0)))
+const REFERENCE_OPS = codes('MDN=X')
+const CIGAR_OPS = codes('MIDNSHP=X')
 
 const RECORD = {
   H: 72,
@@ -143,6 +149,38 @@ function coordinate(bytes: Uint8Array, start: number, end: number) {
     : Number.NaN
 }
 
+// The bp a CIGAR covers of its reference, which on an L line is the `from`
+// segment; 0 for `*`, a missing field and one that is no CIGAR
+function cigarLength(bytes: Uint8Array, start: number, end: number) {
+  let length = 0
+  let digits = start
+  let at = start
+  while (at < end && bytes[at] !== TAB) {
+    const byte = bytes[at]!
+    if (byte < ZERO || byte > NINE) {
+      if (at === digits || !CIGAR_OPS.has(byte)) {
+        return 0
+      }
+      length += REFERENCE_OPS.has(byte) ? digitsValue(bytes, digits, at) : 0
+      digits = at + 1
+    }
+    at++
+  }
+  return digits === at ? length : 0
+}
+
+// The bp between an E line's begin and end on its first segment, either of
+// which ends in $ where it is the segment's end
+function spanLength(bytes: Uint8Array, start: number, end: number) {
+  const beginEnd = fieldEnd(bytes, start, end)
+  const position = (from: number, to: number) =>
+    coordinate(bytes, from, bytes[to - 1] === DOLLAR ? to - 1 : to)
+  const length =
+    position(beginEnd + 1, fieldEnd(bytes, beginEnd + 1, end)) -
+    position(start, beginEnd)
+  return length > 0 ? length : 0
+}
+
 export class GfaParser {
   private options: GfaOptions
   private names = new NameTable()
@@ -159,6 +197,7 @@ export class GfaParser {
   private linkFrom = new Column(Int32Array)
   private linkTo = new Column(Int32Array)
   private linkStrands = new Column(Uint8Array)
+  private linkOverlaps = new Column(Int32Array)
 
   private pathKinds = new Column(Uint8Array)
   private pathNames: string[] = []
@@ -244,6 +283,7 @@ export class GfaParser {
         from: this.linkFrom.done(),
         to: this.linkTo.done(),
         strands: this.linkStrands.done(),
+        overlaps: this.linkOverlaps.done(),
       },
       paths: {
         count: this.pathKinds.length,
@@ -443,6 +483,12 @@ export class GfaParser {
         this.linkStrands.push(
           (bytes[fromSign] === MINUS ? 1 : 0) |
             (bytes[toSign] === MINUS ? 2 : 0),
+        )
+        const overlapStart = fieldEnd(bytes, toSign, end) + 1
+        this.linkOverlaps.push(
+          gfa2
+            ? spanLength(bytes, overlapStart, end)
+            : cigarLength(bytes, overlapStart, end),
         )
       } else {
         this.problem('truncated record', gfa2 ? 'E' : 'L')
