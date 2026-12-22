@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/GMOD/gfa-js/compare/v1.1.0...v1.2.0) (2026-12-22)
+
+### Features
+
+- Links.overlaps holds the bp of the from segment each L line's CIGAR or E line's positions cover, 0 for *, so a reader can tell where a path's segments share sequence and its summed length counts it twice ([0b08c75](https://github.com/GMOD/gfa-js/commit/0b08c7538df4e4496f404b9c689f483453620b16))
+
 ## [1.1.0](https://github.com/GMOD/gfa-js/compare/v1.0.0...v1.1.0) (2026-12-07)
 
 ### Other Changes
