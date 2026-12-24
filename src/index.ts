@@ -32,10 +32,18 @@ export async function readGfa(source: GfaSource, options?: GfaOptions) {
   const parser = new GfaParser(options)
   if ('getReader' in source) {
     const reader = source.getReader()
-    let result = await reader.read()
-    while (!result.done) {
-      parser.push(result.value)
-      result = await reader.read()
+    try {
+      let result = await reader.read()
+      while (!result.done) {
+        parser.push(result.value)
+        result = await reader.read()
+      }
+    } catch (error) {
+      // so a refused file is not downloaded further. Not awaited: on one branch
+      // of a tee() or a cloned response, cancel waits for the other branch. It
+      // rejects on an errored stream, whose error is already thrown.
+      void reader.cancel(error).catch(() => undefined)
+      throw error
     }
   } else {
     for await (const chunk of source) {

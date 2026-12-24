@@ -440,6 +440,33 @@ describe('readGfa', () => {
     expect(summary(await readGfa(stream))).toEqual(summary(parseGfa(graph)))
   })
 
+  it('cancels a ReadableStream whose file it refuses', async () => {
+    let cancelled = false
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(new TextEncoder().encode('J\ta\n'))
+      },
+      cancel() {
+        cancelled = true
+      },
+    })
+    await expect(readGfa(stream, { strict: true })).rejects.toThrow(
+      GfaParseError,
+    )
+    expect(cancelled).toBe(true)
+  })
+
+  it('throws for a refused file while the other branch of a tee is open', async () => {
+    const [stream] = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('J\ta\n'))
+      },
+    }).tee()
+    await expect(readGfa(stream, { strict: true })).rejects.toThrow(
+      GfaParseError,
+    )
+  })
+
   it('reads an iterable of chunks', async () => {
     const bytes = new TextEncoder().encode(graph)
     const gfa = await readGfa([bytes.slice(0, 40), bytes.slice(40)])
