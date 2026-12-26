@@ -1,3 +1,9 @@
+## [1.2.1](https://github.com/GMOD/gfa-js/compare/v1.2.0...v1.2.1) (2026-12-26)
+
+### Other Changes
+
+- ReadGfa cancels a ReadableStream when parsing throws, as for-await does an iterable, so a file strict mode refuses is not downloaded further ([b26a2c0](https://github.com/GMOD/gfa-js/commit/b26a2c0ebad9935411960209cff657ec64fdd05f))
+
 ## [1.2.0](https://github.com/GMOD/gfa-js/compare/v1.1.0...v1.2.0) (2026-12-22)
 
 ### Features
